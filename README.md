@@ -3,28 +3,6 @@
 AI-InsightGenerator is an advanced AI-powered tool designed to generate actionable insights based on user-provided data. It analyzes business needs, budgets, timelines, and other critical factors to deliver tailored recommendations, aligning with the services offered at [enfusionize.com](https://enfusionize.com).
 
 ---
-
-## Table of Contents
-
-1. [Features](#features)
-2. [Prerequisites](#prerequisites)
-3. [Setup Instructions](#setup-instructions)
-   - [Clone the Repository](#1-clone-the-repository)
-   - [Create a Virtual Environment](#2-create-a-virtual-environment)
-   - [Install Dependencies](#3-install-dependencies)
-   - [Run the Application](#4-run-the-application)
-4. [Input Fields for Insight Generation](#input-fields-for-insight-generation)
-5. [Example Use Case](#example-use-case)
-6. [API Endpoints](#api-endpoints)
-7. [Configuration](#configuration)
-8. [Testing](#testing)
-9. [Deployment](#deployment)
-10. [Contributing](#contributing)
-11. [License](#license)
-12. [Contact](#contact)
-
----
-
 ## Features
 
 - **Dynamic Insight Generation**: Analyzes user inputs to generate personalized insights.

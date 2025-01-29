@@ -28,8 +28,10 @@ def generate_consultation(business_need: str, budget: str, timeline: str) -> dic
 - Match solutions to budget and timeline constraints
 - Provide implementation roadmap
 
-3. Follow-up Strategy:
-- Generate 2 diagnostic questions for the client"""
+3. AI Action Prompts:
+- Generate 2 actionable follow-up options that I can immediately perform for the client
+- Focus on concrete analyses or planning tasks
+- Use active voice and specific deliverables"""
 
     user_prompt = f"""**Business Context**
 Need: {business_need}
@@ -48,9 +50,9 @@ Implementation Window: {timeline}
 2. [Secondary Solution]: Complementary Value
 
 ### Next Steps
-Diagnostic Questions:
-1. 
-2. """
+Actionable Prompts:
+1. Would you like me to [specific AI action]?
+2. Should I [concrete analysis/planning task]?"""
 
     response = claude.invoke([
         ("system", system_prompt),
@@ -61,7 +63,7 @@ Diagnostic Questions:
     return {
         "insights": content[1].strip() if len(content) > 1 else "",
         "solutions": content[2].strip() if len(content) > 2 else "",
-        "next_steps": content[3].strip() if len(content) > 3 else "",
+        "actionable_prompts": content[3].strip() if len(content) > 3 else "",
         "metadata": {
             "model": response.response_metadata["model"],
             "tokens": dict(response.usage_metadata)

@@ -13,10 +13,8 @@ app = FastAPI()
 # Initialize the Claude model with the API key
 claude = ChatAnthropic(
     model="claude-3-5-sonnet-20240620",
-    temperature=0,
-    max_tokens=1024,
-    timeout=None,
-    max_retries=2
+    temperature=1,
+    max_tokens=150,
 )
 
 @app.post("/consult/")
@@ -34,7 +32,7 @@ async def consult(
     messages = [
         ("system", system_prompt),
         ("human", 
-         
+
             f"Business Need: {business_need}\n"
             f"Budget: {budget}\n"
             f"Timeline: {timeline}\n\n"

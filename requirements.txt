@@ -2,3 +2,6 @@ fastapi
 langchain-anthropic
 requests
 anthropic
+langchain
+dotenv
+langchain_anthropic

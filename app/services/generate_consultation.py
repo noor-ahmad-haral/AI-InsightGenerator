@@ -1,5 +1,8 @@
 from langchain_anthropic import ChatAnthropic
-from app.config import settings
+from app.core.config import settings
+import logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 claude = ChatAnthropic(
     model="claude-3-5-sonnet-20240620",
@@ -9,16 +12,14 @@ claude = ChatAnthropic(
 )
 
 def generate_consultation(business_need: str, budget: str, timeline: str) -> dict:
-    system_prompt = """You are a highly skilled business consultant specializing in delivering tailored digital solutions. Follow this framework:
+    system_prompt = """You are a highly skilled business consultant specializing in delivering tailored digital solutions.Follow this framework:
 
 1. Insight Generation:
 - Analyze the business need's underlying challenges
 - Identify hidden opportunities in budget/timeline
-- Assess risk factors and market alignment
-- Consider cross-domain synergies
 
 2. Solution Recommendation:
-- MUST choose from these services only:
+- MUST choose from these services only :
   * Branding & Graphics
   * Launch Strategies
   * Marketing Automation
@@ -28,10 +29,9 @@ def generate_consultation(business_need: str, budget: str, timeline: str) -> dic
 - Match solutions to budget and timeline constraints
 - Provide implementation roadmap
 
-3. AI Action Prompts:
-- Generate 2 actionable follow-up options that I can immediately perform for the client
-- Focus on concrete analyses or planning tasks
-- Use active voice and specific deliverables"""
+3. Client Communication:
+- Use clear, concise language to explain insights and recommendations to the client. Not answer the questiosns which are other than related to our business context and ask please ask questions related to our business.
+"""
 
     user_prompt = f"""**Business Context**
 Need: {business_need}
@@ -52,20 +52,26 @@ Implementation Window: {timeline}
 ### Next Steps
 Actionable Prompts:
 1. Would you like me to [specific AI action]?
-2. Should I [concrete analysis/planning task]?"""
+
+"""
+# log the prompts with the business context
+    print ("----------------INPUT-------------------")
+    logger.info(user_prompt)
+    print("-----------------------------------------")
 
     response = claude.invoke([
         ("system", system_prompt),
         ("human", user_prompt)
     ])
+    
+    # log the response
+    print("----------------Output--------------------")
+    logger.info(response.content)
 
-    content = response.content.split("### ")
     return {
-        "insights": content[1].strip() if len(content) > 1 else "",
-        "solutions": content[2].strip() if len(content) > 2 else "",
-        "actionable_prompts": content[3].strip() if len(content) > 3 else "",
+        "content": response.content, 
         "metadata": {
             "model": response.response_metadata["model"],
-            "tokens": dict(response.usage_metadata)
-        }
+            "tokens": dict(response.usage_metadata)}
+        
     }

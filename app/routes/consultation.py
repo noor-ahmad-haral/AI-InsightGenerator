@@ -1,17 +1,15 @@
 from fastapi import APIRouter, Form, HTTPException
-from app.schemas import ConsultationResponse
-from app.services.consultation import generate_consultation
+from app.models.schemas import ConsultationResponse
+from app.services.generate_consultation import generate_consultation
 
 router = APIRouter(tags=["Consultation"])
 
 @router.post("/consult/", response_model=ConsultationResponse)
 async def consult_endpoint(
     business_need: str = Form(..., 
-                             min_length=10,
+                             min_length=5,
                              example="We need to increase e-commerce sales"),
-    budget: str = Form(..., 
-                      pattern="^[0-9,]+ USD$",
-                      example="25,000 USD"),
+    budget: str = Form(...,),
     timeline: str = Form(..., 
                         example="2 months")
 ):

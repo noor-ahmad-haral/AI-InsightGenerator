@@ -10,7 +10,7 @@ class Metadata(BaseModel):
     tokens: dict
 
 class ConsultationResponse(BaseModel):
-    insights: str
-    solutions: str
-    next_steps: str
+    content: str
     metadata: Metadata
+    
+    

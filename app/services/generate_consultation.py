@@ -51,7 +51,7 @@ Implementation Window: {timeline}
 
 ### Next Steps
 Actionable Prompts:
-1. Would you like me to [specific AI action]?
+1. Would you like me to [specific action related to suggested solution]?
 
 """
 # log the prompts with the business context

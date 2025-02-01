@@ -1,26 +1,18 @@
 from fastapi import APIRouter, Form, HTTPException
 from langchain.memory import ConversationBufferMemory
-from langchain_anthropic import ChatAnthropic
-from app.models.schemas import ConsultationResponse, ChatResponse
-from app.core.config import settings
+from app.models.ConsultationResponse import ConsultationResponse
+from app.models.ChatResponse import ChatResponse
+from app.services.Claude import claude
 from uuid import uuid4
-import logging
+from app.core.logger import logger
 
 router = APIRouter(tags=["Consultation"])
-logger = logging.getLogger(__name__)
 
 # In-memory storage for conversations
 conversation_memory = {}
 
 # Claude client configuration with rate limiting handling
-claude = ChatAnthropic(
-    model="claude-3-5-sonnet-20240620",
-    temperature=0.7,
-    max_tokens=500,
-    max_retries=5,
-    timeout=30,
-    api_key=settings.anthropic_api_key
-)
+claude = claude
 
 @router.post("/consult/", response_model=ConsultationResponse)
 async def consult_endpoint(
@@ -151,12 +143,3 @@ Actionable Prompts:
         logger.error(f"Generation failed: {str(e)}")
         raise
     
-@router.get("/debug/{session_id}")
-async def debug_memory(session_id: str):
-    memory = conversation_memory.get(session_id)
-    if not memory:
-        return {"error": "Session not found"}
-        
-    return {
-        "history": memory.load_memory_variables({})['history']
-    }

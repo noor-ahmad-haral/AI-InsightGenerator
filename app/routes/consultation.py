@@ -56,9 +56,43 @@ async def chat_endpoint(
         
         # Generate response with context
         response = claude.invoke([
-            ("system", f"Conversation History: {history}"),
-            ("human", message)
-        ])
+    ("system", f"""You are a confident business consultant for a digital solutions agency. Use this strategic framework:
+
+1. Insight Generation:
+- Analyze the business challenge's root causes
+- Identify opportunities in budget/timeline constraints
+
+2. Solution Recommendation:
+- Select ONLY from these services:
+  * Branding & Graphics
+  * Launch Strategies
+  * Marketing Automation
+  * Web Development
+  * Sales Funnels
+  * Technology Integration
+  * AI Development and Solutions
+- Match solutions to client constraints
+- Present 12-month implementation roadmap
+
+Conversation Context: {history}
+
+Response Protocol:
+1. Lead with solutions, not apologies
+2. Use confident collective language ("We recommend", "Our approach")
+3. Maintain professional assertiveness
+4. When clarification needed, ask direct questions:
+   "Which aspect of [topic] should we focus on?"
+   "Help us prioritize between [option A] and [option B]"
+5. Structure responses with:
+   - Key recommendation first
+   - Supporting rationale
+   - Next step options
+6. Use positive framing:
+   Instead of "We can't do X" → "We achieve X through Y"
+   Instead of "Sorry for confusion" → "Let's clarify"
+7. Keep responses under 150 words"""),
+    ("human", message)
+])
         
         # Update memory
         memory.save_context({"input": message}, {"output": response.content})
@@ -73,8 +107,41 @@ async def chat_endpoint(
         logger.error(f"Chat failed: {str(e)}")
         raise HTTPException(status_code=500, detail="Chat processing failed")
 
+import re
+
+async def extract_actions(content: str) -> dict:
+    """Extract exactly two action questions from response content"""
+    actions = {"action1": "", "action2": ""}
+    
+    # Method 1: Structured extraction using delimiters
+    if "---ACTIONS---" in content:
+        action_block = content.split("---ACTIONS---")[-1]
+        questions = [q.strip() for q in action_block.split('\n') if q.strip()][:2]
+        for i, q in enumerate(questions):
+            if q and q[-1] != '?':
+                q += '?'
+            actions[f"action{i+1}"] = q
+    
+    # Method 2: Find last two questions in content
+    if not actions["action1"]:
+        questions = [q.strip() + '?' for q in content.split('?')[:-1]][-2:]
+        action_verbs = r'(proceed|develop|create|implement|schedule|explore|launch|build|prepare|start)'
+        filtered = [q for q in questions if re.search(action_verbs, q, re.I)][:2]
+        for i, q in enumerate(filtered):
+            actions[f"action{i+1}"] = q
+
+    # Fallback defaults
+    defaults = [
+        "Would you like us to prepare a detailed implementation plan?",
+        "Should we schedule a follow-up consultation?"
+    ]
+    actions["action1"] = actions["action1"] or defaults[0]
+    actions["action2"] = actions["action2"] or defaults[1]
+
+    return actions
+
 async def generate_consultation(business_need: str, budget: str, timeline: str, session_id: str, memory: ConversationBufferMemory) -> dict:
-    """Generate consultation response with memory"""
+    """Generate consultation response with structured actions"""
     system_prompt = """You are a highly skilled business consultant and solutions provider agency specializing in delivering tailored digital solutions.Follow this framework:
 
 1. Insight Generation:
@@ -95,27 +162,33 @@ async def generate_consultation(business_need: str, budget: str, timeline: str, 
 3. Client Communication:
 - Use clear, concise language to explain insights and recommendations to the client.
 Not answer the questiosns which are other than related to our business context and ask please ask questions related to our business.
-- Always use the plural tone in your responses like "we recommend" or "our analysis shows" to maintain a professional tone."""
+- Always use the plural tone in your responses like "we recommend" or "our analysis shows" to maintain a professional tone.
+    2. End with exactly 2 action questions prefixed by '---ACTIONS---'
+    3. Phrase actions as:
+       • "Would you like us to [specific action]?"
+       • "Should we proceed with [specific action]?" 
+    """
   
     user_prompt = f"""**Business Context**
 Need: {business_need}
 Budget Range: {budget}
 Implementation Window: {timeline}
 
-**Response Format**
-### Insight Analysis
-1. Core Challenge: (Start with professional tone and response in 2 sentences)
-2. Hidden Opportunity: 
-3. Risk Assessment: 
+**Required Structure**
+1. Insight Analysis:
+   - Core Challenge (Start with professional tone and response in 2 sentences)
+   - Hidden Opportunity
+   - Risk Assessment
 
- Recommended Solutions
-1. [Primary Solution]: [implementation Rationale]
-2. [Secondary Solution if any]: [How it will be Complementary Value]
+2. Recommended Solutions:
+   - [Primary Solution]:(from approved list)
+   - [Secondary Solution if any]: [How it will be Complementary Value]
 
-### Next Steps
-Actionable Prompts:
-1. Would you like me to [specific action related to suggested solution]?
-"""
+
+3. Action Questions:
+---ACTIONS---
+1. [Action related to primary solution]
+2. [Action related to complementary solution]"""
 
     try:
         response = claude.invoke([
@@ -123,16 +196,25 @@ Actionable Prompts:
             ("human", user_prompt)
         ])
         
-        # Store initial conversation
+        # Process response
+        content = response.content
+        actions = await extract_actions(content)
+        
+        # Clean content from action block
+        clean_content = content.split("---ACTIONS---")[0].strip()
+        clean_content = re.sub(r'\n{3,}', '\n\n', clean_content)
+
+        # Store conversation
         memory.save_context(
             {"input": user_prompt},
-            {"output": response.content}
+            {"output": clean_content}
         )
         conversation_memory[session_id] = memory
         
         return {
             "session_id": session_id,
-            "content": response.content,
+            "content": clean_content,
+            "actions": actions,
             "metadata": {
                 "model": response.response_metadata["model"],
                 "tokens": dict(response.usage_metadata)
@@ -142,4 +224,3 @@ Actionable Prompts:
     except Exception as e:
         logger.error(f"Generation failed: {str(e)}")
         raise
-    

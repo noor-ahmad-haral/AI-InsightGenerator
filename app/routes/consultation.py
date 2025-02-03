@@ -72,7 +72,6 @@ async def chat_endpoint(
   * Technology Integration
   * AI Development and Solutions
 - Match solutions to client constraints
-- Present 12-month implementation roadmap
 
 Conversation Context: {history}
 
@@ -90,7 +89,8 @@ Response Protocol:
 6. Use positive framing:
    Instead of "We can't do X" → "We achieve X through Y"
    Instead of "Sorry for confusion" → "Let's clarify"
-7. Keep responses under 150 words"""),
+7. Keep responses under 150 words
+8. Always ensure business ethics compliance"""),
     ("human", message)
 ])
         
@@ -156,8 +156,8 @@ async def generate_consultation(business_need: str, budget: str, timeline: str, 
   * Web Development
   * Sales Funnels
   * Technology Integration
+  * AI Implementation and Solutions
 - Match solutions to budget and timeline constraints
-- Provide implementation roadmap
 
 3. Client Communication:
 - Use clear, concise language to explain insights and recommendations to the client.
@@ -165,8 +165,10 @@ Not answer the questiosns which are other than related to our business context a
 - Always use the plural tone in your responses like "we recommend" or "our analysis shows" to maintain a professional tone.
     2. End with exactly 2 action questions prefixed by '---ACTIONS---'
     3. Phrase actions as:
-       • "Would you like us to [specific action]?"
-       • "Should we proceed with [specific action]?" 
+        "Would you like us to [specific action]?"
+        "Should we proceed with [specific action]?"
+    4. Don't return the questions in bullit points.
+4. Don't provide the insights and recommendations which business are against business ethics.
     """
   
     user_prompt = f"""**Business Context**
@@ -181,14 +183,14 @@ Implementation Window: {timeline}
    - Risk Assessment
 
 2. Recommended Solutions:
-   - [Primary Solution]:(from approved list)
-   - [Secondary Solution if any]: [How it will be Complementary Value]
+   - [Primary Solution from List]:(how it will address the core challenge)
+   - [Secondary Solution if any from provided list]: [How it will be Complementary Value]
 
 
 3. Action Questions:
 ---ACTIONS---
-1. [Action related to primary solution]
-2. [Action related to complementary solution]"""
+ [Action related to primary solution]
+ [Action related to complementary solution]"""
 
     try:
         response = claude.invoke([
@@ -198,7 +200,15 @@ Implementation Window: {timeline}
         
         # Process response
         content = response.content
+        
+        # log the response
+        logger.info(f"Generated consultation: {content}")
+        
+        # Extract action questions
         actions = await extract_actions(content)
+        
+        # Log extracted actions
+        logger.info(f"Extracted actions: {actions}")
         
         # Clean content from action block
         clean_content = content.split("---ACTIONS---")[0].strip()

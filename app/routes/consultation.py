@@ -2,7 +2,7 @@ from fastapi import APIRouter, Form, HTTPException
 from langchain.memory import ConversationBufferMemory
 from app.models.ConsultationResponse import ConsultationResponse
 from app.models.ChatResponse import ChatResponse
-from app.services.Claude import claude
+from app.services.llm import llm
 from uuid import uuid4
 from app.core.logger import logger
 
@@ -10,9 +10,6 @@ router = APIRouter(tags=["Consultation"])
 
 # In-memory storage for conversations
 conversation_memory = {}
-
-# Claude client configuration with rate limiting handling
-claude = claude
 
 @router.post("/consult/", response_model=ConsultationResponse)
 async def consult_endpoint(
@@ -55,7 +52,7 @@ async def chat_endpoint(
         history = memory.load_memory_variables({})['history']
         
         # Generate response with context
-        response = claude.invoke([
+        response = llm.invoke([
     ("system", f"""You are a confident business consultant for a digital solutions agency. Use this strategic framework:
 
 1. Insight Generation:
@@ -191,9 +188,13 @@ Implementation Window: {timeline}
 ---ACTIONS---
  [Action related to primary solution]
  [Action related to complementary solution]"""
+ 
+ # log the user prompt
+    logger.info(f"User prompt: {user_prompt}")
+    
 
     try:
-        response = claude.invoke([
+        response = llm.invoke([
             ("system", system_prompt),
             ("human", user_prompt)
         ])
@@ -221,13 +222,15 @@ Implementation Window: {timeline}
         )
         conversation_memory[session_id] = memory
         
+        logger.info(f"Raw LLM response: {response}")
+
         return {
             "session_id": session_id,
             "content": clean_content,
             "actions": actions,
             "metadata": {
-                "model": response.response_metadata["model"],
-                "tokens": dict(response.usage_metadata)
+            "model": response.response_metadata.get("model", "openai-gpt"),
+            "tokens": dict(response.usage_metadata) if hasattr(response, "usage_metadata") else {}
             }
         }
         

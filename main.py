@@ -1,12 +1,14 @@
 from fastapi import FastAPI
 from app.routes.consultation import router as consultation_router
+# from app.routes.schedule import router as schedule_router # Under Development
 from app.core.config import settings
 
 app = FastAPI(
     title="AI Insight-Generator",
-    description="AI-powered business consultation service using Claude-3"
+    description="AI-powered business consultation service using OpenAI's GPT-4o model",
 )
-app.include_router(consultation_router, prefix="/api/v1")
+app.include_router(consultation_router)
+# app.include_router(schedule_router)
 
 @app.get("/")
 async def health_check():

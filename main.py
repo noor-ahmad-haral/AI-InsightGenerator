@@ -13,5 +13,5 @@ app.include_router(consultation_router)
 @app.get("/")
 async def health_check():
     return {"status": "healthy",
-            "message":"AI Insight-Generator is up and running!"
+            "message": "AI Insight-Generator is up and running!"
             }

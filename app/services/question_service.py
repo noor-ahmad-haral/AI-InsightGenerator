@@ -1,31 +1,16 @@
 import json
 from fastapi import APIRouter, Form
 from langchain_openai import ChatOpenAI
+from app.models.form_model import FormData
+from app.models.response_model import QuestionsResponse
 from app.core.config import settings
 from app.services.llm import llm
+from pydantic import BaseModel
+from typing import List
 
-router = APIRouter()
-
-@router.post("/generate-questions")
-async def generate_questions(
-    name: str = Form(...),
-    company: str = Form(...),
-    industry: str = Form(...),
-    business_need: str = Form(...),
-    budget: str = Form(...),
-    timeline: str = Form(...)
-):
-    # Store form data
-    form_data = {
-        "name": name,
-        "company": company,
-        "industry": industry,
-        "business_need": business_need,
-        "budget": budget,
-        "timeline": timeline
-    }
-    # Debug: Print form data
-    print("Form Data Received:", form_data)
+async def generate_questions(name: str, company: str, industry: str, business_need: str, budget: str, timeline: str):
+    #Print form data
+    print("Form Data Received:", name, company, industry, business_need, budget, timeline)
 
     # Construct the prompt
     prompt = f"""
@@ -53,9 +38,17 @@ async def generate_questions(
     }}
     """
 
-    # Get response
-    response = llm.invoke([{"role": "system", "content": "You are a helpful assistant."},
-                           {"role": "user", "content": prompt}])
+    # Get response from LLM
+    response = llm.invoke([
+        {
+            "role": "system",
+            "content": "You are an expert business consultant. Your task is to generate insightful and strategic questions to better understand the client's business needs and challenges."
+        },
+        {
+            "role": "user",
+            "content": prompt
+        }
+    ])
 
     try:
         response_json = json.loads(response.content.strip())
@@ -63,8 +56,14 @@ async def generate_questions(
     except json.JSONDecodeError:
         generated_questions = ["Error: Invalid JSON response from LLM"]
 
-    # Return both form data and generated questions
     return {
-        "form_data": form_data,
+        "form_data": {
+            "name": name,
+            "company": company,
+            "industry": industry,
+            "business_need": business_need,
+            "budget": budget,
+            "timeline": timeline
+        },
         "generated_questions": generated_questions
     }

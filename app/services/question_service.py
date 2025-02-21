@@ -3,8 +3,8 @@ from fastapi import UploadFile
 from app.services.llm import llm
 from app.services.text_extraction import extract_text_from_file  
 
-async def generate_questions(name: str, company: str, industry: str, business_need: str, budget: str, timeline: str, file: UploadFile = None):
-    print("Form Data Received:", name, company, industry, business_need, budget, timeline)
+async def generate_questions(name: str, company: str, email: str ,industry: str, business_need: str, budget: str, timeline: str, file: UploadFile = None):
+    print("Form Data Received:", name, company, email, industry, business_need, budget, timeline)
     # Extract text from file if provided
     file_content = extract_text_from_file(file) if file else ""
     print(f"File processing complete. Extracted text length: {len(file_content)}")
@@ -68,6 +68,7 @@ async def generate_questions(name: str, company: str, industry: str, business_ne
                     "form_data": {
                         "name": name,
                         "company": company,
+                        "email": email,
                         "industry": industry,
                         "business_need": business_need,
                         "budget": budget,
@@ -84,6 +85,7 @@ async def generate_questions(name: str, company: str, industry: str, business_ne
         "form_data": {
             "name": name,
             "company": company,
+            "email": email,
             "industry": industry,
             "business_need": business_need,
             "budget": budget,

@@ -1,165 +1,69 @@
-# import json
-# from fastapi import APIRouter, Form
-# from app.services.llm import llm
-
-# async def generate_questions(name: str, company: str, industry: str, business_need: str, budget: str, timeline: str):
-#     #Print form data
-#     print("Form Data Received:", name, company, industry, business_need, budget, timeline)
-
-#     # Construct the prompt
-#     prompt = f"""
-#     Generate 6 highly relevant and personalized questions tailored to the user's specific business context. 
-#     Ensure that the questions are:
-#     - Aligned with the user's industry and business needs
-#     - Focused on uncovering deep insights and challenges
-#     - Not generic or overly broad
-#     - Not simple yes/no questions
-#     - Thought-provoking and insightful
-#     - Actionable, helping the user refine their strategies
-#     - Not technical unless the user explicitly states a      technical requirement
-#     - Don't ask for personal or sensitive information
-#     - Maintain a professional tone throughout the conversation
-#     - Dont repeat the same question in different ways
-#     - Include context from the user's input to make the questions more relevant
-#     - use the company name in 1/6 question
-#     - use the business need in 3/6 questions
-#     - use the budget in 1/6 question
-#     - use the timeline in 1/6 question
-    
-#     User Details:
-#     Name: {name}
-#     Company: {company}
-#     Industry: {industry}
-#     Business Need: {business_need}
-#     Budget: {budget}
-#     Timeline: {timeline}
-    
-#     Return the output in the following format:
-#     {{
-#         "questions": [
-#             "Question 1?",
-#             "Question 2?",
-#             "Question 3?",
-#             "Question 4?",
-#             "Question 5?",
-#             "Question 6?"
-#         ]
-#     }}
-#     """
-
-#     # Get response from LLM
-#     response = llm.invoke([
-#         {
-#         "role": "system",
-#         "content": f"""You are a senior business consultant specializing in {industry}. Your task is to:
-#         - Ask penetrating questions that uncover hidden challenges
-#         - Identify strategic opportunities in {business_need}
-#         - Consider {budget} budget constraints and {timeline} timeline
-#         - Maintain professional tone while pushing for actionable insights
-#         - Avoid technical jargon unless the user mentions a technical requirement
-#         """
-#     },
-#         {
-#             "role": "user",
-#             "content": prompt
-#         }
-#     ])
-
-#     try:
-#         response_json = json.loads(response.content.strip())
-#         generated_questions = response_json.get("questions", [])
-#     except json.JSONDecodeError:
-#         generated_questions = ["Error: Invalid JSON response from LLM"]
-
-#     return {
-#         "form_data": {
-#             "name": name,
-#             "company": company,
-#             "industry": industry,
-#             "business_need": business_need,
-#             "budget": budget,
-#             "timeline": timeline
-#         },
-#         "generated_questions": generated_questions
-#     }
-    
 import json
-from fastapi import APIRouter, Form
+from fastapi import UploadFile
 from app.services.llm import llm
+from app.services.text_extraction import extract_text_from_file  
 
-
-async def generate_questions(name: str, company: str, industry: str, business_need: str, budget: str, timeline: str):
+async def generate_questions(name: str, company: str, industry: str, business_need: str, budget: str, timeline: str, file: UploadFile = None):
     print("Form Data Received:", name, company, industry, business_need, budget, timeline)
+    # Extract text from file if provided
+    file_content = extract_text_from_file(file) if file else ""
+    print(f"File processing complete. Extracted text length: {len(file_content)}")
 
-    prompt = f"""
-    Generate 6 highly relevant and personalized questions tailored to the user's specific business context. 
-    Ensure that the questions are:
-    - Aligned with the user's industry and business needs
-    - Focused on uncovering deep insights and challenges
-    - Not generic or overly broad
-    - Not simple yes/no questions
-    - Thought-provoking and insightful
-    - Actionable, helping the user refine their strategies
-    - Not technical unless the user explicitly states a technical requirement
-    - Don't ask for personal or sensitive information
-    - Maintain a professional tone throughout the conversation
-    - Don't repeat the same question in different ways
-    - Use the company name in 1/6 questions
-    - Use the business need in 3/6 questions
-    - Use the budget in 1/6 questions
-    - Use the timeline in 1/6 questions
-    - These questions are being asked to help you refine your strategy and gain deeper clarity.
+    # System role prompt
+    system_prompt = f"""You are a senior business consultant specializing in {industry}. Your task is to:
+    - Ask penetrating questions that uncover hidden challenges
+    - Identify strategic opportunities in {business_need}
+    - Consider {budget} budget constraints and {timeline} timeline
+    - Maintain a professional tone while pushing for actionable insights
+    - Avoid technical jargon unless the user mentions a technical requirement"""
 
-    User Details:
-    Name: {name}
-    Company: {company}
-    Industry: {industry}
-    Business Need: {business_need}
-    Budget: {budget}
-    Timeline: {timeline}
+    # Base prompt
+    base_prompt = (
+        f"Generate 6 highly relevant questions tailored to the user's business context.\n\n"
+        f"User Details:\n"
+        f"- Name: {name}\n"
+        f"- Company: {company}\n"
+        f"- Industry: {industry}\n"
+        f"- Business Need: {business_need}\n"
+        f"- Budget: {budget}\n"
+        f"- Timeline: {timeline}\n\n"
+        f"Guidelines:\n"
+        f"Aligned with the user's industry and business needs\n"
+        f"- Not generic or overly broad\n"
+        f"- Avoid technical jargon unless the user mentions a technical requirement\n"
+        f"- Don't ask for personal or sensitive information\n"
+        f"-Maintain a professional tone throughout the conversation\n"
+        f"- Dont repeat the same question in different ways\n"
+        f"-Include naturly context from the user's input to make the questions more relevant\n"
+        f"- Include naturly company name in 1/6 questions\n"  
+        f"- Mention business need in 3/6 questions\n"
+        f"- Use budget in 1/6 questions\n"
+        f"- Use timeline in 1/6 questions\n\n"
+        f"Return the output in the following format:\n"
+        f'{{"questions": ["Question 1?", "Question 2?", "Question 3?", "Question 4?", "Question 5?", "Question 6?"]}}'
+    )
 
-    Return the output in the following JSON format:
-    {{
-        "questions": [
-            "Question 1?",
-            "Question 2?",
-            "Question 3?",
-            "Question 4?",
-            "Question 5?",
-            "Question 6?"
-        ]
-    }}
-    """
+    # If file is provided, refine questions with additional data
+    user_prompt = base_prompt if not file_content else (
+        f"You have the initial business data:{base_prompt}\n"
+        f"Additional business document data:\n{file_content}\n"
+        f"Use the key points from the document to refine the questions.\n"
+        f"Based on this new information, refine and improve the **6 generated questions** while ensuring they remain highly relevant."   
+    )
 
-    system_prompt = f"""
-    You are a senior business consultant with deep expertise in {industry}. Your role is to analyze the user's business and needs, providing strategic insights and goal-oriented recommendations. 
-
-    Your approach should:
-    - Conduct a high-level analysis of the user's business need, identifying hidden challenges and opportunities.
-    - Provide clear, actionable insights that align with the user's industry and business objectives.
-    - Frame your questions in a way that helps refine the user's strategy, ensuring they gain deeper clarity.
-    - Consider {budget} budget constraints and {timeline} timeline while making recommendations.
-    - Maintain a professional yet engaging tone, adapting to the user's level of expertise.
-    - Avoid technical jargon unless the user specifically mentions a technical requirement.
-    - Challenge assumptions where necessary, guiding the user toward better decision-making.
-
-    Your responses should be structured, insightful, and focused on driving meaningful business impact.
-    """
-
-    max_retries = 3  
-    attempts = 0  
-
-    while attempts < max_retries:
+    max_retries = 3
+    for attempt in range(max_retries):
+        print(f"Attempt {attempt + 1}: Sending request to LLM...")
         response = llm.invoke([
             {"role": "system", "content": system_prompt},
-            {"role": "user", "content": prompt}
+            {"role": "user", "content": user_prompt}
         ])
+        print("Raw response received:", response.content)
 
         try:
             response_json = json.loads(response.content.strip())
-
-            # If valid JSON with "questions" list, return response
-            if "questions" in response_json and isinstance(response_json["questions"], list):
+            if isinstance(response_json, dict) and "questions" in response_json:
+                print("Response successfully parsed. Returning generated questions.")
                 return {
                     "form_data": {
                         "name": name,
@@ -167,17 +71,15 @@ async def generate_questions(name: str, company: str, industry: str, business_ne
                         "industry": industry,
                         "business_need": business_need,
                         "budget": budget,
-                        "timeline": timeline
+                        "timeline": timeline,
+                        "file_used": bool(file_content)
                     },
                     "generated_questions": response_json["questions"]
                 }
-
         except json.JSONDecodeError:
-            print(f"Attempt {attempts+1} failed: Invalid JSON, retrying...")
+            print(f"Attempt {attempt+1} failed: Invalid JSON, retrying...")
 
-        attempts += 1  
-
-    # Only return an error if all attempts fail
+    print("All attempts failed. Returning fallback response.")
     return {
         "form_data": {
             "name": name,
@@ -185,9 +87,8 @@ async def generate_questions(name: str, company: str, industry: str, business_ne
             "industry": industry,
             "business_need": business_need,
             "budget": budget,
-            "timeline": timeline
+            "timeline": timeline,
+            "file_used": bool(file_content)
         },
-        "generated_questions": [
-            "We couldn't generate questions at the moment. Please try again."
-        ]
+        "generated_questions": ["We couldn't generate questions at the moment. Please try again."]
     }

@@ -1,16 +1,22 @@
 from fastapi import FastAPI
-from app.routes.consultation import router as consultation_router
-# from app.routes.schedule import router as schedule_router # Under Development
-from app.core.config import settings
+from fastapi.middleware.cors import CORSMiddleware
+from app.routes.question_routes import router as question_router
 
-app = FastAPI(
-    title="AI Insight-Generator",
-    description="AI-powered business consultation service using OpenAI's GPT-4o model",
+app = FastAPI(title="AI Consulting API")
+
+# Add CORS middleware
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # Allows all origins
+    allow_credentials=True,
+    allow_methods=["*"],  # Allows all methods (GET, POST, etc.)
+    allow_headers=["*"],  # Allows all headers
 )
-app.include_router(consultation_router)
-# app.include_router(schedule_router)
 
-@app.get("/")
+# Include the question routes
+app.include_router(question_router)
+
+@app.get("/health")
 async def health_check():
     return {"status": "healthy",
             "message": "AI Insight-Generator is up and running!"

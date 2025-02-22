@@ -1,15 +1,13 @@
-from pydantic_settings import BaseSettings
 import os
+from dotenv import load_dotenv
 
-class Settings(BaseSettings):
-    openai_api_key: str = os.getenv("OPENAI_API_KEY")
-    app_env: str = os.getenv("APP_ENV", "dev")
+load_dotenv()
 
-    class Config:
-        env_file = ".env" if os.path.exists(".env") else None
-        extra = "ignore"
+class Settings:
+    OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
 
 settings = Settings()
+
 
 
 

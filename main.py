@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.routes.question_routes import router as question_router
 from app.routes.agent_routes import router as agent_router
 
-app = FastAPI(title="AI Consulting API")
+app = FastAPI(title="AI Consulting API With Agents")
 
 # Add CORS middleware
 app.add_middleware(

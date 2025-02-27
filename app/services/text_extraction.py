@@ -27,7 +27,7 @@ def extract_text_from_file(file: UploadFile) -> str:
             print("Unsupported file format.")
             text = ""
 
-        return text[:500] 
+        return text[:500] # Limit text to 500 characters for processing
 
     except Exception as e:
         print(f"Error extracting text: {e}")

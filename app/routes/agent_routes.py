@@ -2,6 +2,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel
 from app.services.supervisor import agent_api
 
+
 router = APIRouter()
 
 class QueryRequest(BaseModel):
